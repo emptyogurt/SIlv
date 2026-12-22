@@ -1,0 +1,189 @@
+const FILES = [];
+function addFile(f) { FILES.push(f); }
+{
+const $ = s => document.querySelector(s), view = $("#view");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const CLIP = `<svg viewBox="0 0 24 60"><path d="M7 16v30a5 5 0 0 0 10 0V10a7 7 0 0 0-14 0v34"/></svg>`;
+const pic = (src, alt = "") => src ? `<img src="${esc(src)}" alt="${esc(alt)}">` : `<span class="ph">사진 자리</span>`;
+const spi = h => h.replace(/\|\|(.+?)\|\|/g, '<button class="spi" aria-label="가려진 글, 눌러서 보기">$1</button>');
+const mark = s => spi(esc(s)).replace(/==(.+?)==/g, '<span class="hl">$1</span>').replace(/~~(.+?)~~/g, "<s>$1</s>");
+const FOLDER = (n = "") => `<svg class="fo" viewBox="0 0 68 58" aria-hidden="true"><path d="M2 54V5q0-3 3-3h17l6 9h28q4 0 4 5v2M2 54l7-33q1-4 5-4h48q5 0 4 5l-6 30q-1 4-5 4H5q-3 0-3-2z"/>${n ? `<text x="35" y="42" text-anchor="middle">${esc(n)}</text>` : ""}</svg>`;
+const PAGE = `<svg class="pg" viewBox="0 0 14 18" aria-hidden="true"><path d="M1 1h8l4 4v12H1zM9 1v4h4"/></svg>`;
+const two = i => String(i + 1).padStart(2, "0");
+// 폴더 속 가지. 다이얼과 서류 안에서 똑같이 씁니다.
+const tree = (id, tabs, cols) => { const rows = Math.ceil(tabs.length / cols); return `<ul class="tree" style="--r:${rows}">${tabs.map((t, i) => `<li class="${(i + 1) % rows === 0 || i === tabs.length - 1 ? "end" : ""}"><a href="#${esc(id)}-${i + 1}">${PAGE}<span>${esc(t)}</span></a></li>`).join("")}</ul>`; };
+const fileOf = id => FILES.find(f => f.id === id);
+let song = null, live = {};
+
+const tape = (s, i) => `<svg viewBox="0 0 240 152" aria-hidden="true"><rect x="1" y="1" width="238" height="150" rx="9" fill="#2b2926"/><rect x="14" y="12" width="212" height="98" rx="5" class="lab"/><path d="M26 44h188" stroke="#1f1d1a55"/><text x="28" y="36" font-size="${/^[ -~가-힣\s]+$/.test(s.title) ? 33 : 24}" style="font-family:var(--pen)" fill="#1f1d1a">${esc(s.title)}</text><rect x="52" y="56" width="136" height="42" rx="21" fill="#2b2926"/><rect x="98" y="64" width="44" height="26" fill="#5c564d"/>${[74, 166].map(x => `<g class="reel"><circle cx="${x}" cy="77" r="15" fill="#efece2"/><path d="M${x} 64v7M${x} 83v7M${x - 13} 77h7M${x + 6} 77h7" stroke="#2b2926" stroke-width="4"/></g>`).join("")}<path d="M50 151l9-27h122l9 27" fill="#3a3733" stroke="#1f1d1a"/><circle cx="82" cy="138" r="4" fill="#dcdad4"/><circle cx="158" cy="138" r="4" fill="#dcdad4"/></svg>`;
+
+const stampCards = (list, slots = 0) => `<div class="album">${list.map(s => `<figure><div class="stp">${s.img ? `<img src="${esc(s.img)}" alt="">` : '<span class="ph" style="flex:1;aspect-ratio:auto">그림 자리</span>'}<b>${esc(s.title)}</b></div><span class="pm">${esc(s.mark || "SIlv")}<br>${esc(s.date.slice(2))}</span><figcaption>${esc(s.why)}</figcaption></figure>`).join("")}${'<div class="slot">빈자리</div>'.repeat(slots)}</div>`;
+const film = list => `<ul class="film">${list.map(x => `<li>${x.img ? `<img src="${esc(x.img)}" alt="">` : ""}<time>${esc(x.date)}</time><p>${esc(x.text)}</p></li>`).join("")}</ul>`;
+// 제작 일지: 작품마다 한 칸. 가장 최근 소식이 위에 크게, 그 아래로 지난 기록이 날짜순으로 이어집니다.
+const byDate = (a, b) => String(b.date || "").localeCompare(String(a.date || ""));
+const logGroups = () => { const m = new Map(); SITE.log.forEach(x => { const k = x.file && fileOf(x.file) ? x.file : ""; if (!m.has(k)) m.set(k, []); m.get(k).push(x); }); return [...m].map(([k, l]) => [k, l.sort(byDate)]).sort((a, b) => byDate(a[1][0], b[1][0])); };
+const logFilm = () => `<ul class="film log">${logGroups().map(([k, [top, ...old]]) => `<li>${k ? `<a class="fl" href="#${esc(k)}">${esc(fileOf(k).name)} 파일 열기</a>` : '<span class="fl">공통 소식</span>'}${top.img ? `<img src="${esc(top.img)}" alt="">` : ""}<time>${esc(top.date)}</time><p>${esc(top.text)}</p>${old.length ? `<ol class="hist">${old.map(x => `<li><time>${esc(x.date)}</time><span>${esc(x.text)}</span></li>`).join("")}</ol>` : ""}</li>`).join("")}</ul>`;
+
+// 블록 종류. 새 종류가 필요하면 여기에 하나 추가합니다.
+const BLOCKS = {
+  cover: b => `<div class="cover${"img" in b ? "" : " solo"}"><div><div class="marks">${b.stamp ? `<span class="stampmark">${esc(b.stamp)}</span>` : ""}${b.adult ? '<span class="r19" title="성인 작품">19</span>' : ""}</div><h1>${esc(b.title)}</h1><p class="tl">${esc(b.tagline)}</p><p class="body">${esc(b.body)}</p></div>${"img" in b ? `<div class="clip">${CLIP}${pic(b.img, b.alt)}</div>` : ""}</div>`,
+  form: b => `<dl class="form" style="margin:0">${b.rows.map((r, i) => `<div class="${r.wide ? "w" : ""}"><dt>${esc(r.k)}</dt><dd class="${r.pen ? "pen" : ""}">${r.live ? `<mark data-live="${esc(r.live)}" data-base="${esc(r.v)}">${esc(live[r.live] || r.v)}</mark>` : spi(esc(r.v))}${r.small ? `<small>${esc(r.small)}</small>` : ""}</dd></div>`).join("")}</dl>`,
+  note: b => `<p class="note${b.pen ? " pen" : ""}">${spi(esc(b.text))}</p>`,
+  tapes: b => `<div class="tapes">${b.songs.map((s, i) => `<button class="tape" data-song="${esc(s.src || "")}" data-i="${i}" ${s.src ? "" : "disabled"} aria-label="${esc(s.title)} 재생">${tape(s, i)}<span class="ct"><span>${esc(s.from)}</span><span>${esc(s.time)}</span></span></button>`).join("")}</div>`,
+  callout: b => { const li = side => `<ul class="notes" data-side="${side}">${b.points.map((p, i) => p.side === side ? `<li data-p="${i}"><i>${i + 1}</i><b>${esc(p.t)}</b><p>${esc(p.d)}</p></li>` : "").join("")}</ul>`;
+    return `<div class="co">${li("left")}<div class="pic">${pic(b.img, b.alt)}${b.points.map((p, i) => `<span class="dot" data-d="${i}" style="left:${+p.x}%;top:${+p.y}%">${i + 1}</span>`).join("")}</div>${li("right")}<svg></svg></div>`; },
+  flip: b => `<div class="flips ${b.size === "large" ? "large" : ""}">${b.items.map(x => `<button class="flip" aria-pressed="false" data-a="${esc(x.la)}" data-b="${esc(x.lb)}"><span class="im">${pic(x.a, x.la)}${pic(x.b, x.lb)}</span><span class="cap"><b>${esc(x.name)}</b><span class="st">${esc(x.la)}</span></span></button>`).join("")}</div>`,
+  people: b => `<div class="people">${b.items.map(x => `<div><div class="im">${pic(x.img, x.name)}</div><h3>${esc(x.name)}</h3><small>${esc(x.role)}</small><p>${esc(x.text)}</p></div>`).join("")}</div>`,
+  photos: b => `<div class="photos">${b.items.map(x => `<figure><div class="clip">${CLIP}${pic(x.img, x.cap)}</div><figcaption>${esc(x.cap)}</figcaption></figure>`).join("")}</div>`,
+  draft: b => `<ul class="draft">${b.items.map(x => `<li><p>${mark(x.text)}</p><svg viewBox="0 0 70 14" preserveAspectRatio="none"><path d="M8 7h54M55 2l7 5-7 5"/></svg><div class="nt">${mark(x.note)}</div></li>`).join("")}</ul>`,
+  film: b => film(b.items),
+  stamps: (b, f) => stampCards(SITE.stamps.filter(s => s.file === f.id), 1),
+  links: b => `<div class="links">${b.items.map(x => x.url ? `<a href="${esc(x.url)}">${esc(x.t)}</a>` : `<span>${esc(x.t)}</span>`).join("")}</div>`,
+};
+
+let shown = "";
+function sheet(id, no, name, blocks, f) {
+  const known = blocks.filter(b => BLOCKS[b.type] || b.html), many = known.length > 1;
+  view.innerHTML = `<article class="file${many ? "" : " one"}">${many ? `<nav class="side" aria-label="${esc(name)} 폴더 속"><p>${FOLDER()}<b>${esc(name)}</b></p>${tree(id, known.map(b => b.tab || b.title), 1)}</nav>` : ""}<div class="sheet">${known.map((b, i) => `<section class="b" id="b-${i + 1}">${b.type === "cover" ? "" : `<h2>${FOLDER(many ? two(i) : no)}<span>${esc(b.title)}</span></h2>${b.sub ? `<p class="sub">${esc(b.sub)}</p>` : ""}`}${b.spoil ? `<div class="sp"><button class="spb"><b>눌러서 보기</b></button><div class="spc" inert>` : ""}${b.html || BLOCKS[b.type](b, f)}${b.spoil ? "</div></div>" : ""}</section>`).join("")}<p class="foot">SIlv</p></div></article>`;
+  shown = id;
+  view.querySelectorAll("img").forEach(m => m.onerror = () => m.outerHTML = pic(""));
+  lines(); paint(); spy(); fitTapes(); document.fonts?.ready.then(fitTapes);
+}
+// 긴 곡 제목은 라벨 안에 들어가게 글자를 줄이고, 그래도 넘치면 자간을 좁힙니다.
+function fitTapes() {
+  view.querySelectorAll(".tape text").forEach(t => {
+    t.removeAttribute("textLength"); t.removeAttribute("lengthAdjust"); const base = +(t.dataset.fs ||= t.getAttribute("font-size")), max = 186;
+    t.setAttribute("font-size", base); const w = t.getComputedTextLength(); if (!w || w <= max) return;
+    t.setAttribute("font-size", Math.max(base * .68, base * max / w).toFixed(1));
+    if (t.getComputedTextLength() > max) { t.setAttribute("textLength", max); t.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
+  });
+}
+
+function lines() {
+  if (innerWidth <= 760) return;
+  view.querySelectorAll(".co").forEach(c => {
+    const o = c.getBoundingClientRect();
+    c.querySelector(":scope>svg").innerHTML = [...c.querySelectorAll("[data-p]")].map(li => {
+      const n = li.getBoundingClientRect(), d = c.querySelector(`[data-d="${li.dataset.p}"]`).getBoundingClientRect(), L = li.parentNode.dataset.side === "left";
+      const x1 = (L ? n.right : n.left) - o.left, y1 = n.top - o.top, x2 = (L ? d.left : d.right) - o.left, y2 = d.top + d.height / 2 - o.top, k = x1 + (L ? 18 : -18);
+      return `<path d="M${x1} ${y1.toFixed(1)}H${k}L${L ? k + 14 : k - 14} ${y2.toFixed(1)}H${x2}"/>`;
+    }).join("");
+  });
+}
+
+// 다이얼
+let pos = null, stopDial = () => {};
+function dial() {
+  const fs = SITE.groups.slice().reverse().flatMap(g => FILES.filter(f => f.group === g).sort((a, b) => String(a.no).localeCompare(b.no)).map(f => { const c = f.blocks.find(b => b.type === "cover") || {}; return { id: f.id, no: f.no, name: f.name, g, img: c.img, ds: c.tagline, tabs: f.blocks.map(b => b.tab).filter(Boolean) }; }));
+  const it = [{ id: "log", no: "A", name: "제작 일지", g: "기록", img: SITE.log.find(x => x.img)?.img, ds: SITE.log.slice().sort(byDate)[0]?.text || "", tabs: [] }, { id: "stamps", no: "B", name: "기념 우표첩", g: "기록", img: SITE.stamps.find(x => x.img)?.img, fit: "meet", ds: "기념 그림과 에셋을 모아 둔 앨범입니다.", tabs: stampFolders().map(x => x.tab) }, ...fs];
+  const n = it.length, STEP = 24, calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  if (pos === null) pos = Math.min(2, n - 1);
+  view.innerHTML = `<div class="dial"><svg></svg><div class="pan"></div></div>`;
+  const box = $(".dial"), svg = box.firstChild, pan = $(".pan"), W = box.clientWidth, small = W < 620, H = small ? Math.max(540, innerHeight - 62) : box.clientHeight;
+  const R = small ? Math.min(W * .53, H * .3) : Math.min(H * .47, W * .33), cx = small ? R * .12 : R * .5, cy = small ? R * 1.06 + 8 : H * .5;
+  if (small) box.style.setProperty("--sv", cy + R + 4 + "px");
+  const P = (r, d) => { const a = d * Math.PI / 180; return `${(r * Math.cos(a)).toFixed(1)} ${(r * Math.sin(a)).toFixed(1)}`; };
+  const arc = (r, a, b) => `M${P(r, a)}A${r} ${r} 0 0 1 ${P(r, b)}`, big = small ? 54 : Math.min(84, R * .22), tight = R < 300, sm = tight ? 24 : 32, pr = R * .52;
+  if (small) Object.assign(pan.style, { left: "20px", right: "20px", top: cy + R + 6 + "px" }); else Object.assign(pan.style, { left: cx + R + big * 2.35 + "px", right: "24px", top: "50%", transform: "translateY(-50%)" });
+  const pw = small ? W - 40 : Math.min(480, W - 24 - pan.offsetLeft); pan.style.setProperty("--h", Math.max(30, Math.min(74, (pw - 20) / 6.4)) + "px");
+  svg.innerHTML = `<defs><clipPath id="pc"><circle r="${pr}"/></clipPath></defs><g transform="translate(${cx} ${cy})"><g class="ln" stroke-width=".9">${[.55, .57, .59, .61, .63, .65].map(k => `<circle r="${R * k}"/>`).join("")}<circle r="${R}" stroke-width="1.2"/></g>
+<a class="plate" aria-label="고른 폴더 열기" tabindex="-1"><circle r="${pr}" fill="#1c1b1a"/><g clip-path="url(#pc)">${it.map((x, i) => x.img ? `<image data-m="${i}" href="${esc(x.img)}" x="${-pr}" y="${-pr * 1.19}" width="${pr * 2}" height="${pr * 2.38}" preserveAspectRatio="xMidYMid ${x.fit || "slice"}" opacity="0"/>` : `<g data-m="${i}" opacity="0"><g fill="none" stroke="#f1ede2" stroke-width=".8">${[.25, .5, .75].map(k => `<circle r="${pr * k}"/>`).join("")}<path d="M${-pr} 0H${pr}M0 ${-pr}V${pr}"/></g></g>`).join("")}</g></a>
+<g class="wh">${it.map((x, i) => { const a = i * STEP, h = STEP / 2, f = i === 0 || it[i - 1].g !== x.g, l = i === n - 1 || it[i + 1].g !== x.g;
+    return `<g data-i="${i}">${f ? `<path id="gp${i}" d="${arc(R * .71, a - h + 2, a + 60)}" fill="none"/><text class="gr" font-size="${tight ? 17 : 24}"><textPath href="#gp${i}">${esc(x.g)}</textPath></text><path class="ln" d="M${P(R * .69, a - h + .6)}L${P(R, a - h + .6)}"/>` : ""}<path class="ln" stroke-width="${R * .032}" d="${arc(R * .85, a - h + (f ? 1.6 : -.1), a + h - (l ? 1.6 : -.1))}"/><path class="ln" d="${[...Array(12)].map((_, k) => { const t = a - h + k * 2; return `M${P(R * (t === a ? .9 : .955), t)}L${P(R, t)}`; }).join("")}"/><g transform="rotate(${a})"><circle class="dt" cx="${R}" r="${small ? 4 : 5}" fill="#1f1d1a"/><a href="#${esc(x.id)}" aria-label="${esc(x.name)}"><rect class="hit" x="${R + 10}" y="-26" width="${small ? 150 : 230}" height="52" rx="4"/><text class="no" x="${R + 20}" dominant-baseline="central" font-size="${sm}">${esc(x.no)}</text><text class="nm" x="${R + 28 + sm * .62 * String(x.no).length}" dominant-baseline="central" font-size="${tight ? 18 : 25}">${esc(x.name)}</text></a></g></g>`; }).join("")}</g></g>`;
+  const wh = svg.querySelector(".wh"), gs = [...wh.children]; let tgt = pos, cur = -1, raf = 0, idle = 0;
+  const cl = v => Math.max(0, Math.min(n - 1, v));
+  function paintDial() {
+    wh.setAttribute("transform", `rotate(${-pos * STEP})`);
+    gs.forEach((g, i) => { const d = Math.abs(i - pos) * STEP; g.style.display = d > (small ? 56 : 125) ? "none" : ""; g.classList.toggle("far", small && d > 40); });
+    const c = Math.round(cl(pos)); if (c === cur) return; cur = c; const x = it[c];
+    gs.forEach((g, i) => { g.classList.toggle("sel", i === c); g.querySelector(".no").setAttribute("font-size", i === c ? big : sm); g.querySelector(".no").style.fontSize = (i === c ? big : sm) + "px"; g.querySelector(".dt").setAttribute("r", (small ? 4 : 5) * (i === c ? 2 : 1)); });
+    svg.querySelectorAll("[data-m]").forEach(m => m.style.opacity = +m.dataset.m === c ? 1 : 0);
+    svg.querySelector(".plate").setAttribute("href", "#" + x.id);
+    pan.innerHTML = `<h1><a href="#${esc(x.id)}">${FOLDER()}<span>${esc(x.name)}</span></a></h1><p class="ds">${esc(x.ds)}</p>${x.tabs.length > 1 ? tree(x.id, x.tabs, x.tabs.length > 5 && pw > 300 ? 2 : 1) : ""}`;
+    if (small) box.style.height = Math.max(H, pan.offsetTop + pan.offsetHeight + 30) + "px";
+  }
+  function tick() { const d = tgt - pos; if (calm || Math.abs(d) < .002) { pos = tgt; raf = 0; paintDial(); return; } pos += d * .16; paintDial(); raf = requestAnimationFrame(tick); }
+  const go = v => { tgt = v; if (!raf) raf = requestAnimationFrame(tick); };
+  let dn = null, moved = 0;
+  const ang = e => { const b = box.getBoundingClientRect(); return Math.atan2(e.clientY - b.top - cy, e.clientX - b.left - cx) * 180 / Math.PI; };
+  box.onpointerdown = e => { if (e.target.closest(".pan") || e.button) return; dn = { a: ang(e), p: pos }; moved = 0; };
+  box.onpointermove = e => { if (!dn) return; let d = ang(e) - dn.a; d -= Math.round(d / 360) * 360; moved = Math.max(moved, Math.abs(d)); if (moved > 2) { if (!box.classList.contains("drag")) { box.classList.add("drag"); box.setPointerCapture(e.pointerId); } go(Math.max(-.35, Math.min(n - .65, dn.p - d / STEP))); } };
+  box.onpointerup = box.onpointercancel = () => { if (!dn) return; dn = null; box.classList.remove("drag"); if (moved > 2) go(Math.round(cl(tgt))); };
+  box.ondragstart = e => e.preventDefault();
+  box.onclick = e => { const g = e.target.closest("[data-i]"); if (moved > 2 && e.target.closest(".plate")) return e.preventDefault(); if (e.target.closest(".wh a") && g) { if (moved > 2) return e.preventDefault(); if (+g.dataset.i !== cur) { e.preventDefault(); go(+g.dataset.i); } } };
+  box.addEventListener("wheel", e => { if (small) return; const d = e.deltaY || e.deltaX; if (e.ctrlKey || (d > 0 ? tgt >= n - 1 : tgt <= 0)) return; e.preventDefault(); go(cl(tgt + Math.max(-.6, Math.min(.6, d / 160)))); clearTimeout(idle); idle = setTimeout(() => go(Math.round(tgt)), 130); }, { passive: false });
+  const key = e => { if (e.target.closest?.("input") || e.altKey || e.metaKey || e.ctrlKey) return; const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); go(cl(Math.round(tgt) + d)); } else if (e.key === "Enter" && !e.target.closest?.("a,button")) location.hash = it[cur].id; };
+  addEventListener("keydown", key); stopDial = () => { removeEventListener("keydown", key); cancelAnimationFrame(raf); clearTimeout(idle); pos = Math.round(cl(tgt)); stopDial = () => {}; };
+  paintDial();
+}
+
+let seen;
+function spy() { seen?.disconnect(); const bs = [...view.querySelectorAll(".side a")]; if (!bs.length) return;
+  seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) bs.forEach((b, i) => b.classList.toggle("on", "b-" + (i + 1) === e.target.id)); }), { rootMargin: "-25% 0px -65% 0px" });
+  view.querySelectorAll("section.b").forEach(s => seen.observe(s)); }
+
+// 기념 우표를 작품별 폴더로 나눕니다. 작품을 정하지 않은 우표는 공통 폴더로 갑니다.
+function stampFolders() {
+  const has = s => s.file && fileOf(s.file), out = FILES.map(f => ({ tab: f.name, list: SITE.stamps.filter(s => s.file === f.id) })), etc = SITE.stamps.filter(s => !has(s));
+  if (etc.length) out.push({ tab: "공통", list: etc });
+  const full = out.filter(x => x.list.length); return full.length ? full : [{ tab: "기념 우표첩", list: [] }];
+}
+function route(first) {
+  const raw = location.hash.slice(1) || "home", m = raw.match(/^(.+)-(\d+)$/), id = !fileOf(raw) && m && (fileOf(m[1]) || m[1] === "stamps") ? m[1] : raw, sec = id === raw ? 0 : +m[2], f = fileOf(id);
+  const same = shown === id && first !== true;
+  if (!same) {
+    stopDial(); seen?.disconnect(); shown = "";
+    if (f) sheet(id, f.no, f.name, f.blocks, f);
+    else if (id === "stamps") sheet(id, "B", "기념 우표첩", stampFolders().map(x => ({ tab: x.tab, title: x.tab, html: stampCards(x.list, SITE.emptySlots) })));
+    else if (id === "log") sheet(id, "A", "제작 일지", [{ title: "제작 일지", html: logFilm() }]);
+    else dial();
+    document.body.classList.toggle("in", !!shown);
+  }
+  const el = sec && $("#b-" + sec);
+  if (el) { const go = () => el.scrollIntoView({ behavior: same && !matchMedia("(prefers-reduced-motion:reduce)").matches ? "smooth" : "auto" }); go(); if (!same) view.querySelectorAll("img").forEach(m => m.addEventListener("load", go, { once: true })); if (!same) setTimeout(() => view.querySelectorAll("img").forEach(m => m.removeEventListener("load", go)), 1500); }
+  else if (first !== true) { scrollTo(0, 0); view.focus({ preventScroll: true }); }
+}
+
+// 노래
+const au = new Audio(), ic = { play: '<svg viewBox="0 0 20 20"><path d="M5 3l12 7-12 7z"/></svg>', pause: '<svg viewBox="0 0 20 20"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg>' };
+const mm = s => isFinite(s) ? Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0") : "0:00";
+function paint() {
+  $("#bar").hidden = !song; $("#bar-play").innerHTML = au.paused ? ic.play : ic.pause; $("#bar-play").setAttribute("aria-label", au.paused ? "재생" : "일시정지");
+  view.querySelectorAll(".tape").forEach(t => { const on = !!song && t.dataset.song === song.src; t.classList.toggle("on", on); t.classList.toggle("play", on && !au.paused); });
+  view.querySelectorAll("[data-live]").forEach(m => m.textContent = live[m.dataset.live] || m.dataset.base);
+}
+function play(s, name) { song = s; live = s.live || {}; au.src = s.src; $("#bar-title").textContent = s.title; $("#bar-from").textContent = name; au.play().catch(() => {}); paint(); }
+["play", "pause"].forEach(e => au.addEventListener(e, paint));
+au.addEventListener("error", () => { if (song) $("#bar-from").textContent = "파일을 불러오지 못했습니다"; });
+au.addEventListener("timeupdate", () => { $("#bar-seek").value = au.duration ? au.currentTime / au.duration * 1000 : 0; $("#bar-time").textContent = mm(au.currentTime) + " / " + mm(au.duration); });
+au.addEventListener("ended", () => { for (const f of FILES) for (const b of f.blocks) if (b.songs) { const list = b.songs.filter(s => s.src), i = list.indexOf(song); if (i >= 0) return play(list[(i + 1) % list.length], f.name); } });
+$("#bar-play").onclick = () => au.paused ? au.play().catch(() => {}) : au.pause();
+$("#bar-seek").oninput = e => { if (au.duration) au.currentTime = e.target.value / 1000 * au.duration; };
+$("#bar-close").onclick = () => { au.pause(); song = null; live = {}; paint(); };
+
+view.addEventListener("click", e => {
+  const sb = e.target.closest(".spb"), si = e.target.closest(".spi");
+  if (sb) { const w = sb.parentNode; w.classList.add("open"); w.querySelector(".spc").inert = false; sb.remove(); lines(); fitTapes(); return; }
+  if (si) { si.classList.toggle("on"); return; }
+  const t = e.target.closest(".tape"), p = e.target.closest(".flip");
+  if (t) { const f = fileOf(shown), s = f.blocks.flatMap(b => b.songs || []).find(s => s.src === t.dataset.song); if (song === s) $("#bar-play").click(); else play(s, f.name); }
+  if (p) { const on = p.getAttribute("aria-pressed") !== "true"; p.setAttribute("aria-pressed", on); p.querySelector(".st").textContent = on ? p.dataset.b : p.dataset.a; }
+});
+view.addEventListener("load", lines, true);
+let w0 = innerWidth; addEventListener("resize", () => { if (innerWidth === w0) return; w0 = innerWidth; $(".dial") ? (stopDial(), dial()) : lines(); });
+addEventListener("hashchange", route);
+
+// 편집기 미리보기. 편집기 안에서 열렸을 때만 켜집니다.
+if (window.name === "silv-preview" && parent !== window) {
+  const M = {}; document.body.classList.add("pv");
+  addEventListener("message", e => {
+    const d = e.data; if (e.source !== parent || !d || d.silv !== 1) return;
+    (d.media || []).forEach(([p, b]) => { if (M[p]) URL.revokeObjectURL(M[p]); M[p] = URL.createObjectURL(b); });
+    const fix = v => typeof v === "string" ? M[v] || (/^(img|audio)\//.test(v) ? d.base + v : v) : Array.isArray(v) ? v.map(fix) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fix(x)])) : v;
+    if (d.site) { Object.keys(SITE).forEach(k => delete SITE[k]); Object.assign(SITE, fix(d.site)); FILES.splice(0, FILES.length, ...fix(d.files)); }
+    const y = scrollY; if (d.go) history.replaceState(null, "", "#" + d.go);
+    shown = ""; route(true); if (!d.go) scrollTo(0, y); else if (!/-\d+$/.test(d.go)) scrollTo(0, 0);
+  });
+  parent.postMessage({ silvReady: 1 }, "*");
+} else Promise.all(SITE.files.map(n => new Promise(r => { const s = document.createElement("script"); s.src = `files/${n}.js`; s.onload = s.onerror = r; document.body.append(s); }))).then(() => { route(true); document.fonts?.ready.then(lines); });
+}
