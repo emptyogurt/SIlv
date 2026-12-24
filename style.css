@@ -114,7 +114,7 @@ section.b>h2{font-size:clamp(25px,3.2vw,34px);border:0;padding:0;margin-bottom:2
 .dial{position:relative;height:calc(100dvh - 62px);min-height:540px;overflow:clip;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .dial.drag{cursor:grabbing}.dial>svg{position:absolute;inset:0;width:100%;height:100%}
 .dial a{cursor:pointer;outline:0}.dial a:focus-visible .hit{stroke:var(--ink);stroke-width:2}.dial .hit{fill:#0000}
-.dial .no{font-family:var(--mono);fill:#6f695f;transition:font-size .25s,fill .25s}.dial .nm{fill:#6b655b;transition:opacity .2s}
+.dial .no{font-family:var(--mono);fill:#6f695f;transition:fill .25s}.dial .nm{fill:#6b655b;transition:opacity .2s}
 .dial .sel .no{fill:var(--ink)}.dial .sel .nm{opacity:0}.dial a:hover .no,.dial a:hover .nm{fill:var(--ink)}
 .dial .gr{font-family:var(--disp);fill:var(--ink)}.dial .ln{fill:none;stroke:var(--ink)}
 .plate image{transition:opacity .45s}
@@ -175,3 +175,6 @@ body.pv #snd{display:none}
 .hint{display:none!important}.top .back{order:0;margin-right:auto}.top .brand{order:2;margin-left:auto}
 .top #snd{order:3;position:static;transform:none;margin-left:-6px}
 .dial .tg::after{content:"";display:block;width:min(440px,72vw);height:1px;background:var(--ink);margin:16px auto 0;opacity:.85}
+/* 가볍게: 바퀴는 따로 돌리고, 도장 효과는 멈췄을 때만 */
+.dial>.whl{pointer-events:none;will-change:transform;inset:auto;transform-origin:50% 50%;overflow:visible}.whl a{pointer-events:auto}
+.scr.spin{filter:none}body::after{will-change:transform}
