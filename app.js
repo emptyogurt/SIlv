@@ -95,7 +95,7 @@ function dial() {
   function paintDial() {
     wh.setAttribute("transform", `rotate(${-90 - pos * STEP})`);
     gs.forEach((g, i) => { const d = Math.abs(i - pos) * STEP; g.style.display = d > 118 ? "none" : ""; g.classList.toggle("far", d > 70); });
-    const c = Math.round(cl(pos)); if (c === cur) return; cur = c; const x = it[c];
+    const c = Math.round(cl(pos)); if (c === cur) return; if (cur >= 0) click(); cur = c; const x = it[c];
     gs.forEach((g, i) => { g.classList.toggle("sel", i === c); g.querySelector(".no").setAttribute("font-size", i === c ? big : sm); g.querySelector(".no").style.fontSize = (i === c ? big : sm) + "px"; g.querySelector(".dt").setAttribute("r", (small ? 4 : 5) * (i === c ? 2 : 1)); });
     svg.querySelectorAll("[data-m]").forEach(m => m.style.opacity = +m.dataset.m === c ? 1 : 0);
     svg.querySelector(".plate").setAttribute("href", "#" + x.id);
@@ -163,6 +163,22 @@ function bgmGo() {
   if (!list.length) { if (!song) { const f = FILES.find(f => songsOf(f.id).length); if (f) play(songsOf(f.id)[0], f.name); } else if (au.paused) au.play().catch(() => {}); return; }
   if (song && list.includes(song)) { if (au.paused) au.play().catch(() => {}); return; }
   play(list[0], fileOf(want).name);
+}
+// 다이얼 눈금 소리: 파일 없이 브라우저에서 만듭니다. 소리를 꺼 두면 나지 않습니다.
+let actx = null, lastClick = 0;
+function click() {
+  if (!touched || ls2.get("silv-bgm") === "off" || document.body.classList.contains("pv")) return;
+  const now = performance.now(); if (now - lastClick < 45) return; lastClick = now;
+  try {
+    actx ||= new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume();
+    const t = actx.currentTime, n = actx.createBuffer(1, actx.sampleRate * .03, actx.sampleRate), d = n.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 6;
+    const src = actx.createBufferSource(), bp = actx.createBiquadFilter(), g = actx.createGain();
+    src.buffer = n; bp.type = "bandpass"; bp.frequency.value = 2600 + Math.random() * 500; bp.Q.value = 2.5; g.gain.value = .55;
+    src.connect(bp).connect(g).connect(actx.destination); src.start(t);
+    const o = actx.createOscillator(), og = actx.createGain(); o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(70, t + .04);
+    og.gain.setValueAtTime(.22, t); og.gain.exponentialRampToValueAtTime(.001, t + .05); o.connect(og).connect(actx.destination); o.start(t); o.stop(t + .06);
+  } catch {}
 }
 // 처음 들어왔을 때 바로 틀어 봅니다. 브라우저가 허락하면(전에 이 사이트에서 소리를 들은 적이 있는 경우 등) 그대로 흐르고, 막히면 첫 클릭을 기다립니다.
 function bgmTry() {
