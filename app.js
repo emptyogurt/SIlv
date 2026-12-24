@@ -159,10 +159,16 @@ let bgm = ls2.get("silv-bgm") !== "off" && !document.body.classList.contains("pv
 const songsOf = id => { const f = fileOf(id); return f ? f.blocks.flatMap(b => b.songs || []).filter(s => s.src) : []; };
 function bgmFor(id) { want = id; clearTimeout(wait); wait = setTimeout(bgmGo, 500); }
 function bgmGo() {
-  if (!bgm || !touched) return; const list = songsOf(want);
+  if (!bgm) return; if (!touched) return bgmTry(); const list = songsOf(want);
   if (!list.length) { if (!song) { const f = FILES.find(f => songsOf(f.id).length); if (f) play(songsOf(f.id)[0], f.name); } else if (au.paused) au.play().catch(() => {}); return; }
   if (song && list.includes(song)) { if (au.paused) au.play().catch(() => {}); return; }
   play(list[0], fileOf(want).name);
+}
+// 처음 들어왔을 때 바로 틀어 봅니다. 브라우저가 허락하면(전에 이 사이트에서 소리를 들은 적이 있는 경우 등) 그대로 흐르고, 막히면 첫 클릭을 기다립니다.
+function bgmTry() {
+  if (song) return; const f = songsOf(want).length ? fileOf(want) : FILES.find(f => songsOf(f.id).length); if (!f) return;
+  const s = songsOf(f.id)[0]; au.src = s.src;
+  au.play().then(() => { touched = true; song = s; live = s.live || {}; $("#bar-title").textContent = s.title; $("#bar-from").textContent = f.name; paint(); sndUI(); }).catch(() => { if (!song) au.removeAttribute("src"); });
 }
 function sndUI() { const b = $("#snd"), on = bgm && touched; b.setAttribute("aria-pressed", on); b.querySelector("span").textContent = on ? "소리 끄기" : "소리 켜기"; b.classList.toggle("wait", bgm && !touched); }
 $("#snd").onclick = e => { e.stopPropagation(); bgm = !(bgm && touched); ls2.set("silv-bgm", bgm ? "on" : "off"); touched = true; if (bgm) bgmGo(); else { au.pause(); } sndUI(); };
