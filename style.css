@@ -149,3 +149,11 @@ body.pv .file{animation:none}
 .spb:hover b{background:var(--ink);color:var(--paper)}
 .spi{font:inherit;color:transparent;background:var(--ink);border-radius:3px;padding:0 4px;cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}.spi.on{color:inherit;background:#2b25201a}
 .nt .spi,.film .spi{background:#f1ede2}.nt .spi.on,.film .spi.on{background:#f1ede233}
+
+/* 소리 버튼 */
+#snd{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;margin-right:auto;margin-left:18px;border:1.3px solid var(--ink);border-radius:999px;font:15px var(--ui);background:var(--paper)}
+#snd svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}#snd svg path:first-child{fill:currentColor}
+#snd[aria-pressed=true] .x,#snd[aria-pressed=false] .w{display:none}#snd:hover{background:var(--ink);color:var(--paper)}
+#snd.wait{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 6px #2b25201f}}
+body.pv #snd{display:none}
+@media(max-width:600px){#snd span{display:none}#snd{padding:0 12px;margin-left:10px}}

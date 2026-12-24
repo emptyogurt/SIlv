@@ -45,7 +45,7 @@ let shown = "";
 function sheet(id, no, name, blocks, f) {
   const known = blocks.filter(b => BLOCKS[b.type] || b.html), many = known.length > 1;
   view.innerHTML = `<article class="file${many ? "" : " one"}">${many ? `<nav class="side" aria-label="${esc(name)} 폴더 속"><p>${FOLDER()}<b>${esc(name)}</b></p>${tree(id, known.map(b => b.tab || b.title), 1)}</nav>` : ""}<div class="sheet">${known.map((b, i) => `<section class="b" id="b-${i + 1}">${b.type === "cover" ? "" : `<h2>${FOLDER(many ? two(i) : no)}<span>${esc(b.title)}</span></h2>${b.sub ? `<p class="sub">${esc(b.sub)}</p>` : ""}`}${b.spoil ? `<div class="sp"><button class="spb"><b>눌러서 보기</b></button><div class="spc" inert>` : ""}${b.html || BLOCKS[b.type](b, f)}${b.spoil ? "</div></div>" : ""}</section>`).join("")}<p class="foot">SIlv</p></div></article>`;
-  shown = id;
+  shown = id; bgmFor(id);
   view.querySelectorAll("img").forEach(m => m.onerror = () => m.outerHTML = pic(""));
   lines(); paint(); spy(); fitTapes(); document.fonts?.ready.then(fitTapes);
 }
@@ -99,6 +99,7 @@ function dial() {
     gs.forEach((g, i) => { g.classList.toggle("sel", i === c); g.querySelector(".no").setAttribute("font-size", i === c ? big : sm); g.querySelector(".no").style.fontSize = (i === c ? big : sm) + "px"; g.querySelector(".dt").setAttribute("r", (small ? 4 : 5) * (i === c ? 2 : 1)); });
     svg.querySelectorAll("[data-m]").forEach(m => m.style.opacity = +m.dataset.m === c ? 1 : 0);
     svg.querySelector(".plate").setAttribute("href", "#" + x.id);
+    bgmFor(x.id);
     pan.innerHTML = `<h1><a href="#${esc(x.id)}">${FOLDER()}<span>${esc(x.name)}</span></a></h1><p class="ds">${esc(x.ds)}</p>${x.tabs.length > 1 ? tree(x.id, x.tabs, x.tabs.length > 5 && pw > 300 ? 2 : 1) : ""}`;
     if (small) box.style.height = Math.max(H, pan.offsetTop + pan.offsetHeight + 30) + "px";
   }
@@ -152,6 +153,21 @@ function paint() {
   view.querySelectorAll(".tape").forEach(t => { const on = !!song && t.dataset.song === song.src; t.classList.toggle("on", on); t.classList.toggle("play", on && !au.paused); });
   view.querySelectorAll("[data-live]").forEach(m => m.textContent = live[m.dataset.live] || m.dataset.base);
 }
+// 배경음악: 고른 작품의 노래가 흐릅니다. 브라우저 규칙상 첫 클릭이나 키 입력 뒤에 소리가 납니다.
+const ls2 = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+let bgm = ls2.get("silv-bgm") !== "off" && !document.body.classList.contains("pv"), want = "", wait = 0, touched = false;
+const songsOf = id => { const f = fileOf(id); return f ? f.blocks.flatMap(b => b.songs || []).filter(s => s.src) : []; };
+function bgmFor(id) { want = id; clearTimeout(wait); wait = setTimeout(bgmGo, 500); }
+function bgmGo() {
+  if (!bgm || !touched) return; const list = songsOf(want);
+  if (!list.length) { if (!song) { const f = FILES.find(f => songsOf(f.id).length); if (f) play(songsOf(f.id)[0], f.name); } else if (au.paused) au.play().catch(() => {}); return; }
+  if (song && list.includes(song)) { if (au.paused) au.play().catch(() => {}); return; }
+  play(list[0], fileOf(want).name);
+}
+function sndUI() { const b = $("#snd"), on = bgm && touched; b.setAttribute("aria-pressed", on); b.querySelector("span").textContent = on ? "소리 끄기" : "소리 켜기"; b.classList.toggle("wait", bgm && !touched); }
+$("#snd").onclick = e => { e.stopPropagation(); bgm = !(bgm && touched); ls2.set("silv-bgm", bgm ? "on" : "off"); touched = true; if (bgm) bgmGo(); else { au.pause(); } sndUI(); };
+const first = e => { if (e.target.closest?.("#snd")) return; touched = true; removeEventListener("pointerdown", first, true); removeEventListener("keydown", first, true); if (!e.target.closest?.(".tape")) bgmGo(); sndUI(); };
+addEventListener("pointerdown", first, true); addEventListener("keydown", first, true);
 function play(s, name) { song = s; live = s.live || {}; au.src = s.src; $("#bar-title").textContent = s.title; $("#bar-from").textContent = name; au.play().catch(() => {}); paint(); }
 ["play", "pause"].forEach(e => au.addEventListener(e, paint));
 au.addEventListener("error", () => { if (song) $("#bar-from").textContent = "파일을 불러오지 못했습니다"; });
@@ -172,6 +188,7 @@ view.addEventListener("click", e => {
 view.addEventListener("load", lines, true);
 let w0 = innerWidth; addEventListener("resize", () => { if (innerWidth === w0) return; w0 = innerWidth; $(".dial") ? (stopDial(), dial()) : lines(); });
 addEventListener("hashchange", route);
+sndUI();
 
 // 편집기 미리보기. 편집기 안에서 열렸을 때만 켜집니다.
 if (window.name === "silv-preview" && parent !== window) {
