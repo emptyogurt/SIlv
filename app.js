@@ -76,32 +76,32 @@ let pos = null, stopDial = () => {};
 function dial() {
   const fs = SITE.groups.slice().reverse().flatMap(g => FILES.filter(f => f.group === g).sort((a, b) => String(a.no).localeCompare(b.no)).map(f => { const c = f.blocks.find(b => b.type === "cover") || {}; return { id: f.id, no: f.no, name: f.name, g, img: c.img, ds: c.tagline, tabs: f.blocks.map(b => b.tab).filter(Boolean) }; }));
   const it = [{ id: "log", no: "A", name: "제작 일지", g: "기록", img: SITE.log.find(x => x.img)?.img, ds: SITE.log.slice().sort(byDate)[0]?.text || "", tabs: [] }, { id: "stamps", no: "B", name: "기념 우표첩", g: "기록", img: SITE.stamps.find(x => x.img)?.img, fit: "meet", ds: "기념 그림과 에셋을 모아 둔 앨범입니다.", tabs: stampFolders().map(x => x.tab) }, ...fs];
-  const n = it.length, STEP = 24, calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const n = it.length, STEP = Math.max(24, Math.min(40, 220 / n)), calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
   if (pos === null) pos = Math.min(2, n - 1);
   view.innerHTML = `<div class="dial"><svg></svg><div class="pan"></div></div>`;
   const box = $(".dial"), svg = box.firstChild, pan = $(".pan"), W = box.clientWidth, small = W < 620, H = small ? Math.max(540, innerHeight - 62) : box.clientHeight;
-  const R = small ? Math.min(W * .53, H * .3) : Math.min(H * .47, W * .33), cx = small ? R * .12 : R * .5, cy = small ? R * 1.06 + 8 : H * .5;
-  if (small) box.style.setProperty("--sv", cy + R + 4 + "px");
+  const R = small ? W * .34 : Math.min(W * .28, (H - 190) / 2.45), cx = W / 2, BIG = small ? 40 : Math.min(76, R * .24), LG = BIG * .62 + 10, cy = R + LG + BIG * .5 + 14;
+  box.style.setProperty("--sv", cy + R + 18 + "px");
   const P = (r, d) => { const a = d * Math.PI / 180; return `${(r * Math.cos(a)).toFixed(1)} ${(r * Math.sin(a)).toFixed(1)}`; };
-  const arc = (r, a, b) => `M${P(r, a)}A${r} ${r} 0 0 1 ${P(r, b)}`, big = small ? 54 : Math.min(84, R * .22), tight = R < 300, sm = tight ? 24 : 32, pr = R * .52;
-  if (small) Object.assign(pan.style, { left: "20px", right: "20px", top: cy + R + 6 + "px" }); else Object.assign(pan.style, { left: cx + R + big * 2.35 + "px", right: "24px", top: "50%", transform: "translateY(-50%)" });
-  const pw = small ? W - 40 : Math.min(480, W - 24 - pan.offsetLeft); pan.style.setProperty("--h", Math.max(30, Math.min(74, (pw - 20) / 6.4)) + "px");
+  const arc = (r, a, b) => `M${P(r, a)}A${r} ${r} 0 0 1 ${P(r, b)}`, big = BIG, tight = R < 260, sm = tight ? 20 : 26, pr = R * .52;
+  Object.assign(pan.style, { left: "20px", right: "20px", top: cy + R + 22 + "px" });
+  const pw = Math.min(560, W - 40); pan.style.setProperty("--h", Math.max(30, Math.min(74, (pw - 20) / 6.4)) + "px");
   svg.innerHTML = `<defs><clipPath id="pc"><circle r="${pr}"/></clipPath></defs><g transform="translate(${cx} ${cy})"><g class="ln" stroke-width=".9">${[.55, .57, .59, .61, .63, .65].map(k => `<circle r="${R * k}"/>`).join("")}<circle r="${R}" stroke-width="1.2"/></g>
 <a class="plate" aria-label="고른 폴더 열기" tabindex="-1"><circle r="${pr}" fill="#1c1b1a"/><g clip-path="url(#pc)">${it.map((x, i) => x.img ? `<image data-m="${i}" href="${esc(x.img)}" x="${-pr}" y="${-pr * 1.19}" width="${pr * 2}" height="${pr * 2.38}" preserveAspectRatio="xMidYMid ${x.fit || "slice"}" opacity="0"/>` : `<g data-m="${i}" opacity="0"><g fill="none" stroke="#f1ede2" stroke-width=".8">${[.25, .5, .75].map(k => `<circle r="${pr * k}"/>`).join("")}<path d="M${-pr} 0H${pr}M0 ${-pr}V${pr}"/></g></g>`).join("")}</g></a>
-<g class="wh">${it.map((x, i) => { const a = i * STEP, h = STEP / 2, f = i === 0 || it[i - 1].g !== x.g, l = i === n - 1 || it[i + 1].g !== x.g;
-    return `<g data-i="${i}">${f ? `<path id="gp${i}" d="${arc(R * .71, a - h + 2, a + 60)}" fill="none"/><text class="gr" font-size="${tight ? 17 : 24}"><textPath href="#gp${i}">${esc(x.g)}</textPath></text><path class="ln" d="M${P(R * .69, a - h + .6)}L${P(R, a - h + .6)}"/>` : ""}<path class="ln" stroke-width="${R * .032}" d="${arc(R * .85, a - h + (f ? 1.6 : -.1), a + h - (l ? 1.6 : -.1))}"/><path class="ln" d="${[...Array(12)].map((_, k) => { const t = a - h + k * 2; return `M${P(R * (t === a ? .9 : .955), t)}L${P(R, t)}`; }).join("")}"/><g transform="rotate(${a})"><circle class="dt" cx="${R}" r="${small ? 4 : 5}" fill="#1f1d1a"/><a href="#${esc(x.id)}" aria-label="${esc(x.name)}"><rect class="hit" x="${R + 10}" y="-26" width="${small ? 150 : 230}" height="52" rx="4"/><text class="no" x="${R + 20}" dominant-baseline="central" font-size="${sm}">${esc(x.no)}</text><text class="nm" x="${R + 28 + sm * .62 * String(x.no).length}" dominant-baseline="central" font-size="${tight ? 18 : 25}">${esc(x.name)}</text></a></g></g>`; }).join("")}</g></g>`;
-  const wh = svg.querySelector(".wh"), gs = [...wh.children]; let tgt = pos, cur = -1, raf = 0, idle = 0;
+<g class="wh"><path class="ln knurl" d="${[...Array(120)].map((_, k) => `M${P(R * (k % 5 ? .975 : .95), k * 3)}L${P(R, k * 3)}`).join("")}"/>${it.map((x, i) => { const a = i * STEP, h = STEP / 2, f = i === 0 || it[i - 1].g !== x.g, l = i === n - 1 || it[i + 1].g !== x.g;
+    return `<g data-i="${i}">${f ? `<path id="gp${i}" d="${arc(R * .71, a - h + 2, a + 60)}" fill="none"/><text class="gr" font-size="${tight ? 17 : 24}"><textPath href="#gp${i}">${esc(x.g)}</textPath></text><path class="ln" d="M${P(R * .69, a - h + .6)}L${P(R, a - h + .6)}"/>` : ""}<path class="ln" stroke-width="${R * .032}" d="${arc(R * .85, a - h + (f ? 1.6 : -.1), a + h - (l ? 1.6 : -.1))}"/><path class="ln" d="${[...Array(Math.round(STEP / 2))].map((_, k) => { const t = a - h + k * 2; return `M${P(R * (t === a ? .9 : .955), t)}L${P(R, t)}`; }).join("")}"/><g transform="rotate(${a})"><circle class="dt" cx="${R}" r="${small ? 4 : 5}" fill="#1f1d1a"/><g transform="translate(${R + LG} 0) rotate(90)"><a href="#${esc(x.id)}" aria-label="${esc(x.name)}"><rect class="hit" x="-44" y="-30" width="88" height="60" rx="4"/><text class="no" text-anchor="middle" dominant-baseline="central" font-size="${sm}">${esc(x.no)}</text></a></g></g></g>`; }).join("")}</g></g>`;
+  const wh = svg.querySelector(".wh"), gs = [...wh.querySelectorAll(":scope>[data-i]")]; let tgt = pos, cur = -1, raf = 0, idle = 0;
   const cl = v => Math.max(0, Math.min(n - 1, v));
   function paintDial() {
-    wh.setAttribute("transform", `rotate(${-pos * STEP})`);
-    gs.forEach((g, i) => { const d = Math.abs(i - pos) * STEP; g.style.display = d > (small ? 56 : 125) ? "none" : ""; g.classList.toggle("far", small && d > 40); });
+    wh.setAttribute("transform", `rotate(${-90 - pos * STEP})`);
+    gs.forEach((g, i) => { const d = Math.abs(i - pos) * STEP; g.style.display = d > 118 ? "none" : ""; g.classList.toggle("far", d > 70); });
     const c = Math.round(cl(pos)); if (c === cur) return; cur = c; const x = it[c];
     gs.forEach((g, i) => { g.classList.toggle("sel", i === c); g.querySelector(".no").setAttribute("font-size", i === c ? big : sm); g.querySelector(".no").style.fontSize = (i === c ? big : sm) + "px"; g.querySelector(".dt").setAttribute("r", (small ? 4 : 5) * (i === c ? 2 : 1)); });
     svg.querySelectorAll("[data-m]").forEach(m => m.style.opacity = +m.dataset.m === c ? 1 : 0);
     svg.querySelector(".plate").setAttribute("href", "#" + x.id);
     bgmFor(x.id);
-    pan.innerHTML = `<h1><a href="#${esc(x.id)}">${FOLDER()}<span>${esc(x.name)}</span></a></h1><p class="ds">${esc(x.ds)}</p>${x.tabs.length > 1 ? tree(x.id, x.tabs, x.tabs.length > 5 && pw > 300 ? 2 : 1) : ""}`;
-    if (small) box.style.height = Math.max(H, pan.offsetTop + pan.offsetHeight + 30) + "px";
+    pan.innerHTML = `<h1><a href="#${esc(x.id)}">${FOLDER()}<span>${esc(x.name)}</span></a></h1><p class="ds">${esc(x.ds)}</p>`;
+    box.style.height = Math.max(H, pan.offsetTop + pan.offsetHeight + 30) + "px";
   }
   function tick() { const d = tgt - pos; if (calm || Math.abs(d) < .002) { pos = tgt; raf = 0; paintDial(); return; } pos += d * .16; paintDial(); raf = requestAnimationFrame(tick); }
   const go = v => { tgt = v; if (!raf) raf = requestAnimationFrame(tick); };
@@ -112,7 +112,7 @@ function dial() {
   box.onpointerup = box.onpointercancel = () => { if (!dn) return; dn = null; box.classList.remove("drag"); if (moved > 2) go(Math.round(cl(tgt))); };
   box.ondragstart = e => e.preventDefault();
   box.onclick = e => { const g = e.target.closest("[data-i]"); if (moved > 2 && e.target.closest(".plate")) return e.preventDefault(); if (e.target.closest(".wh a") && g) { if (moved > 2) return e.preventDefault(); if (+g.dataset.i !== cur) { e.preventDefault(); go(+g.dataset.i); } } };
-  box.addEventListener("wheel", e => { if (small) return; const d = e.deltaY || e.deltaX; if (e.ctrlKey || (d > 0 ? tgt >= n - 1 : tgt <= 0)) return; e.preventDefault(); go(cl(tgt + Math.max(-.6, Math.min(.6, d / 160)))); clearTimeout(idle); idle = setTimeout(() => go(Math.round(tgt)), 130); }, { passive: false });
+  box.addEventListener("wheel", e => { if (small || e.target.closest(".pan")) return; const d = e.deltaY || e.deltaX; if (e.ctrlKey || (d > 0 ? tgt >= n - 1 : tgt <= 0)) return; e.preventDefault(); go(cl(tgt + Math.max(-.6, Math.min(.6, d / 160)))); clearTimeout(idle); idle = setTimeout(() => go(Math.round(tgt)), 130); }, { passive: false });
   const key = e => { if (e.target.closest?.("input") || e.altKey || e.metaKey || e.ctrlKey) return; const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); go(cl(Math.round(tgt) + d)); } else if (e.key === "Enter" && !e.target.closest?.("a,button")) location.hash = it[cur].id; };
   addEventListener("keydown", key); stopDial = () => { removeEventListener("keydown", key); cancelAnimationFrame(raf); clearTimeout(idle); pos = Math.round(cl(tgt)); stopDial = () => {}; };
   paintDial();
@@ -170,8 +170,9 @@ function bgmTry() {
   const s = songsOf(f.id)[0]; au.src = s.src;
   au.play().then(() => { touched = true; song = s; live = s.live || {}; $("#bar-title").textContent = s.title; $("#bar-from").textContent = f.name; paint(); sndUI(); }).catch(() => { if (!song) au.removeAttribute("src"); });
 }
-function sndUI() { const b = $("#snd"), on = bgm && touched; b.setAttribute("aria-pressed", on); b.querySelector("span").textContent = on ? "소리 끄기" : "소리 켜기"; b.classList.toggle("wait", bgm && !touched); }
-$("#snd").onclick = e => { e.stopPropagation(); bgm = !(bgm && touched); ls2.set("silv-bgm", bgm ? "on" : "off"); touched = true; if (bgm) bgmGo(); else { au.pause(); } sndUI(); };
+function sndUI() { const b = $("#snd"), on = !!song && !au.paused; b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", on ? "배경 음악 멈춤" : "배경 음악 재생"); b.classList.toggle("wait", bgm && !touched); }
+$("#snd").onclick = e => { e.stopPropagation(); touched = true; const on = !!song && !au.paused; bgm = !on; ls2.set("silv-bgm", bgm ? "on" : "off"); if (bgm) { if (song) au.play().catch(() => {}); else bgmGo(); } else au.pause(); sndUI(); };
+["play", "pause"].forEach(e => au.addEventListener(e, sndUI));
 const first = e => { if (e.target.closest?.("#snd")) return; touched = true; removeEventListener("pointerdown", first, true); removeEventListener("keydown", first, true); if (!e.target.closest?.(".tape")) bgmGo(); sndUI(); };
 addEventListener("pointerdown", first, true); addEventListener("keydown", first, true);
 function play(s, name) { song = s; live = s.live || {}; au.src = s.src; $("#bar-title").textContent = s.title; $("#bar-from").textContent = name; au.play().catch(() => {}); paint(); }

@@ -150,10 +150,14 @@ body.pv .file{animation:none}
 .spi{font:inherit;color:transparent;background:var(--ink);border-radius:3px;padding:0 4px;cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}.spi.on{color:inherit;background:#2b25201a}
 .nt .spi,.film .spi{background:#f1ede2}.nt .spi.on,.film .spi.on{background:#f1ede233}
 
-/* 소리 버튼 */
-#snd{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;margin-right:auto;margin-left:18px;border:1.3px solid var(--ink);border-radius:999px;font:15px var(--ui);background:var(--paper)}
-#snd svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}#snd svg path:first-child{fill:currentColor}
-#snd[aria-pressed=true] .x,#snd[aria-pressed=false] .w{display:none}#snd:hover{background:var(--ink);color:var(--paper)}
-#snd.wait{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 6px #2b25201f}}
+/* 소리 버튼: 가운데 아이콘 하나 */
+.top{position:sticky}#snd{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:46px;height:46px;display:grid;place-items:center;border-radius:50%}
+#snd svg{width:24px;fill:var(--ink)}#snd[aria-pressed=true] .pl,#snd[aria-pressed=false] .pa{display:none}#snd:hover{background:#2b25201a}
+#snd.wait{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 7px #2b25201c}}
 body.pv #snd{display:none}
-@media(max-width:600px){#snd span{display:none}#snd{padding:0 12px;margin-left:10px}}
+#bar{display:none!important}
+/* 금고 다이얼: 가운데 */
+.dial .pan{text-align:center;max-width:none}.pan h1 a{justify-content:center}.pan .ds{margin-inline:auto}
+.dial .far .no{opacity:.35}.dial .no{transition:font-size .25s,fill .25s,opacity .25s}
+@media(max-width:619px){.hint{display:none}}
+.dial .knurl{stroke-width:.8;opacity:.45}
