@@ -11,20 +11,13 @@ const SITE = {
     "작업 중",
     "견본"
   ],
-  "stamps": [
-    {
-      "title": "SILV",
-      "date": "2026.12.25",
-      "why": "",
-      "img": "img/r9ldbd2.webp"
-    }
-  ],
+  "stamps": [],
   "emptySlots": 0,
   "log": [
     {
       "date": "2026.12.25",
       "text": "",
-      "img": "img/z8v5k2u.webp"
+      "img": "img/xjp3mla.webp"
     }
   ],
   "bgm": [

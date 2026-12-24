@@ -263,7 +263,7 @@ addFile({
       "title": "만나러 가기",
       "items": [
         {
-          "t": "우마이, 준비 중",
+          "t": "우마이에서 보기",
           "url": "https://uumm.ai/works/01a28864-71a3-7396-8ba6-43badc34eaa7"
         }
       ]
