@@ -160,7 +160,7 @@ body.pv #snd{display:none}
 .dial .pan{text-align:center;max-width:none}.pan h1 a{justify-content:center}.pan .ds{margin-inline:auto}
 .dial .far .no{opacity:.35}.dial .no{transition:font-size .25s,fill .25s,opacity .25s}
 @media(max-width:619px){.hint{display:none}}
-.dial .knurl{stroke-width:.8;opacity:.45}
+.dial .knurl{stroke-width:.85;opacity:.85}
 
 /* 다이얼 위: 돌리는 동안 글자가 섞이다가 멈추면 이름으로 맞춰짐 */
 .dial .pan{display:flex;justify-content:center;text-align:center;max-width:none}
