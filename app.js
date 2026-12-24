@@ -167,11 +167,15 @@ const ls2 = { get: k => { try { return localStorage.getItem(k); } catch { return
 let bgm = ls2.get("silv-bgm") !== "off" && !document.body.classList.contains("pv"), want = "", wait = 0, touched = false;
 const songsOf = id => { const f = fileOf(id); return f ? f.blocks.flatMap(b => b.songs || []).filter(s => s.src) : []; };
 function bgmFor(id) { want = id; clearTimeout(wait); wait = setTimeout(bgmGo, 500); }
-// 첫 화면 노래: SITE.bgm에 적힌 곡. 비어 있으면 목록 맨 위 작품의 첫 곡입니다.
-function homeSong() { const all = FILES.flatMap(f => songsOf(f.id).map(s => ({ s, f }))); return all.find(x => SITE.bgm && x.s.src === SITE.bgm) || (SITE.bgm ? { s: { src: SITE.bgm, title: "" }, f: { name: "" } } : all[0]); }
+// 첫 화면 노래: SITE.bgm에 적힌 곡(한 곡 또는 여러 곡). 여러 곡이면 차례로 흐르고 끝나면 처음으로. 비어 있으면 목록 맨 위 작품의 첫 곡입니다.
+let fromHome = false;
+function homeList() { const all = FILES.flatMap(f => songsOf(f.id).map(s => ({ s, f }))), raw = [].concat(SITE.bgm || []).filter(Boolean);
+  const l = raw.map(x => { const src = typeof x === "string" ? x : x.src; return all.find(y => y.s.src === src) || { s: { src, title: (typeof x === "object" && x.title) || "" }, f: { name: "" } }; }).filter(x => x.s.src);
+  return l.length ? l : all.slice(0, 1); }
+function homeSong() { return homeList()[0]; }
 function bgmGo() {
   if (!bgm) return; if (!touched) return bgmTry(); const list = want === "home" ? [] : songsOf(want);
-  if (!list.length) { if (!song) { const h = homeSong(); if (h) play(h.s, h.f.name); } else if (au.paused) au.play().catch(() => {}); return; }
+  if (!list.length) { if (!song) { const h = homeSong(); if (h) play(h.s, h.f.name, true); } else if (au.paused) au.play().catch(() => {}); return; }
   if (song && list.includes(song)) { if (au.paused) au.play().catch(() => {}); return; }
   play(list[0], fileOf(want).name);
 }
@@ -194,19 +198,19 @@ function click() {
 // 처음 들어왔을 때 바로 틀어 봅니다. 브라우저가 허락하면(전에 이 사이트에서 소리를 들은 적이 있는 경우 등) 그대로 흐르고, 막히면 첫 클릭을 기다립니다.
 function bgmTry() {
   if (song) return; const h = want !== "home" && songsOf(want).length ? { f: fileOf(want), s: songsOf(want)[0] } : homeSong(); if (!h) return;
-  const { f, s } = h; au.src = s.src;
-  au.play().then(() => { touched = true; song = s; live = s.live || {}; $("#bar-title").textContent = s.title; $("#bar-from").textContent = f.name; paint(); sndUI(); }).catch(() => { if (!song) au.removeAttribute("src"); });
+  const { f, s } = h; au.src = s.src; const hm = want === "home" || !songsOf(want).length;
+  au.play().then(() => { touched = true; fromHome = hm; song = s; live = s.live || {}; $("#bar-title").textContent = s.title; $("#bar-from").textContent = f.name; paint(); sndUI(); }).catch(() => { if (!song) au.removeAttribute("src"); });
 }
 function sndUI() { const b = $("#snd"), on = !!song && !au.paused; b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", on ? "배경 음악 멈춤" : "배경 음악 재생"); b.classList.toggle("wait", bgm && !touched); }
 $("#snd").onclick = e => { e.stopPropagation(); touched = true; const on = !!song && !au.paused; bgm = !on; ls2.set("silv-bgm", bgm ? "on" : "off"); if (bgm) { if (song) au.play().catch(() => {}); else bgmGo(); } else au.pause(); sndUI(); };
 ["play", "pause"].forEach(e => au.addEventListener(e, sndUI));
 const first = e => { if (e.target.closest?.("#snd")) return; touched = true; removeEventListener("pointerdown", first, true); removeEventListener("keydown", first, true); if (!e.target.closest?.(".tape")) bgmGo(); sndUI(); };
 addEventListener("pointerdown", first, true); addEventListener("keydown", first, true);
-function play(s, name) { song = s; live = s.live || {}; au.src = s.src; $("#bar-title").textContent = s.title; $("#bar-from").textContent = name; au.play().catch(() => {}); paint(); }
+function play(s, name, home = false) { fromHome = home; song = s; live = s.live || {}; au.src = s.src; $("#bar-title").textContent = s.title; $("#bar-from").textContent = name; au.play().catch(() => {}); paint(); }
 ["play", "pause"].forEach(e => au.addEventListener(e, paint));
 au.addEventListener("error", () => { if (song) $("#bar-from").textContent = "파일을 불러오지 못했습니다"; });
 au.addEventListener("timeupdate", () => { $("#bar-seek").value = au.duration ? au.currentTime / au.duration * 1000 : 0; $("#bar-time").textContent = mm(au.currentTime) + " / " + mm(au.duration); });
-au.addEventListener("ended", () => { for (const f of FILES) for (const b of f.blocks) if (b.songs) { const list = b.songs.filter(s => s.src), i = list.indexOf(song); if (i >= 0) return play(list[(i + 1) % list.length], f.name); } });
+au.addEventListener("ended", () => { if (fromHome) { const l = homeList(), i = l.findIndex(x => x.s.src === song?.src); const n = l[(i + 1) % l.length]; return play(n.s, n.f.name, true); } for (const f of FILES) for (const b of f.blocks) if (b.songs) { const list = b.songs.filter(s => s.src), i = list.indexOf(song); if (i >= 0) return play(list[(i + 1) % list.length], f.name); } });
 $("#bar-play").onclick = () => au.paused ? au.play().catch(() => {}) : au.pause();
 $("#bar-seek").oninput = e => { if (au.duration) au.currentTime = e.target.value / 1000 * au.duration; };
 $("#bar-close").onclick = () => { au.pause(); song = null; live = {}; paint(); };
