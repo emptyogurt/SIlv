@@ -168,7 +168,7 @@ let bgm = ls2.get("silv-bgm") !== "off" && !document.body.classList.contains("pv
 const songsOf = id => { const f = fileOf(id); return f ? f.blocks.flatMap(b => b.songs || []).filter(s => s.src) : []; };
 function bgmFor(id) { want = id; clearTimeout(wait); wait = setTimeout(bgmGo, 500); }
 // 첫 화면 노래: SITE.bgm에 적힌 곡. 비어 있으면 목록 맨 위 작품의 첫 곡입니다.
-function homeSong() { const all = FILES.flatMap(f => songsOf(f.id).map(s => ({ s, f }))); return all.find(x => SITE.bgm && x.s.src === SITE.bgm) || all[0]; }
+function homeSong() { const all = FILES.flatMap(f => songsOf(f.id).map(s => ({ s, f }))); return all.find(x => SITE.bgm && x.s.src === SITE.bgm) || (SITE.bgm ? { s: { src: SITE.bgm, title: "" }, f: { name: "" } } : all[0]); }
 function bgmGo() {
   if (!bgm) return; if (!touched) return bgmTry(); const list = want === "home" ? [] : songsOf(want);
   if (!list.length) { if (!song) { const h = homeSong(); if (h) play(h.s, h.f.name); } else if (au.paused) au.play().catch(() => {}); return; }
