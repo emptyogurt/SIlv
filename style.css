@@ -171,3 +171,7 @@ body.pv #snd{display:none}
 .dial .tg .ds{font-size:15px;margin:8px auto 0;max-width:30em;color:var(--dim);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media(max-width:619px){.dial .tg h1{font-size:38px}.dial .tg .ds{font-size:13px}}
 .scr{filter:url(#ink)}
+/* 머리줄: SIlv와 재생 버튼은 오른쪽 위, 설명 문구 없음 / 제목 아래 가는 줄 */
+.hint{display:none!important}.top .back{order:0;margin-right:auto}.top .brand{order:2;margin-left:auto}
+.top #snd{order:3;position:static;transform:none;margin-left:-6px}
+.dial .tg::after{content:"";display:block;width:min(440px,72vw);height:1px;background:var(--ink);margin:16px auto 0;opacity:.85}

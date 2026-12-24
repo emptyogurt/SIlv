@@ -78,10 +78,10 @@ function dial() {
   const it = [{ id: "log", no: "A", name: "제작 일지", g: "기록", img: SITE.log.find(x => x.img)?.img, ds: SITE.log.slice().sort(byDate)[0]?.text || "", tabs: [] }, { id: "stamps", no: "B", name: "기념 우표첩", g: "기록", img: SITE.stamps.find(x => x.img)?.img, fit: "meet", ds: "기념 그림과 에셋을 모아 둔 앨범입니다.", tabs: stampFolders().map(x => x.tab) }, ...fs];
   const n = it.length, STEP = Math.max(24, Math.min(40, 220 / n)), calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
   if (pos === null) pos = Math.min(2, n - 1);
-  view.innerHTML = `<div class="dial"><svg></svg><div class="pan"><div class="tg"><h1><a>${FOLDER()}<b class="scr"></b><span class="sr"></span></a></h1><p class="ds"></p></div></div></div>`;
+  view.innerHTML = `<div class="dial"><svg></svg><div class="pan"><div class="tg"><h1><a><b class="scr"></b><span class="sr"></span></a></h1></div></div></div>`;
   const box = $(".dial"), svg = box.firstChild, pan = $(".pan"), W = box.clientWidth, small = W < 620, H = small ? Math.max(540, innerHeight - 62) : box.clientHeight;
-  const HH = small ? 130 : 132, R = small ? W * .34 : Math.min(W * .28, (H - HH - 128) / 2), cx = W / 2, BIG = small ? 40 : Math.min(76, R * .24), LG = BIG * .62 + 10, cy = HH + R + LG + BIG * .5 + 8;
-  const scr = pan.querySelector(".scr"), tag = pan.querySelector(".tg a"), ds = pan.querySelector(".ds"); bgmFor("home");
+  const HH = small ? 104 : 112, R = small ? W * .34 : Math.min(W * .28, (H - HH - 128) / 2), cx = W / 2, BIG = small ? 40 : Math.min(76, R * .24), LG = BIG * .62 + 10, cy = HH + R + LG + BIG * .5 + 8;
+  const scr = pan.querySelector(".scr"), tag = pan.querySelector(".tg a"); bgmFor("home");
   box.style.setProperty("--sv", cy + R + 18 + "px");
   const P = (r, d) => { const a = d * Math.PI / 180; return `${(r * Math.cos(a)).toFixed(1)} ${(r * Math.sin(a)).toFixed(1)}`; };
   const arc = (r, a, b) => `M${P(r, a)}A${r} ${r} 0 0 1 ${P(r, b)}`, big = BIG, tight = R < 260, sm = tight ? 20 : 26, pr = R * .52;
@@ -99,7 +99,7 @@ function dial() {
     gs.forEach((g, i) => { g.classList.toggle("sel", i === c); g.querySelector(".no").setAttribute("font-size", i === c ? big : sm); g.querySelector(".no").style.fontSize = (i === c ? big : sm) + "px"; g.querySelector(".dt").setAttribute("r", (small ? 4 : 5) * (i === c ? 2 : 1)); });
     svg.querySelectorAll("[data-m]").forEach(m => m.style.opacity = +m.dataset.m === c ? 1 : 0);
     svg.querySelector(".plate").setAttribute("href", "#" + x.id);
-    tag.href = "#" + x.id; tag.querySelector(".sr").textContent = x.name; tag.setAttribute("aria-label", x.name); ds.textContent = x.ds;
+    tag.href = "#" + x.id; tag.querySelector(".sr").textContent = x.name; tag.setAttribute("aria-label", x.name);
   }
   // 글자 섞기: 돌리는 동안 아무 글자나 섞여 나오다가, 멈추면 이름으로 맞춰집니다.
   const POOL = "ABCDEFGHIJKLMNOPRSTUVWXYZ0123456789가나다라마바사아자차카타파하거너더러머버서어저처커터퍼허고노도로모보소오조초코토포호구누두루무부수우주추범혁헌달락금록", rg = () => POOL[Math.random() * POOL.length | 0];
