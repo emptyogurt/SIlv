@@ -164,7 +164,8 @@ function paint() {
 }
 // 배경음악: 고른 작품의 노래가 흐릅니다. 브라우저 규칙상 첫 클릭이나 키 입력 뒤에 소리가 납니다.
 const ls2 = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
-let bgm = ls2.get("silv-bgm") !== "off" && !document.body.classList.contains("pv"), want = "", wait = 0, touched = false;
+const PV = window.name === "silv-preview" && parent !== window; // 편집기 미리보기에서는 노래를 틀지 않습니다.
+let bgm = ls2.get("silv-bgm") !== "off" && !PV, want = "", wait = 0, touched = false;
 const songsOf = id => { const f = fileOf(id); return f ? f.blocks.flatMap(b => b.songs || []).filter(s => s.src) : []; };
 function bgmFor(id) { want = id; clearTimeout(wait); wait = setTimeout(bgmGo, 500); }
 // 첫 화면 노래: SITE.bgm에 적힌 곡(한 곡 또는 여러 곡). 여러 곡이면 차례로 흐르고 끝나면 처음으로. 비어 있으면 목록 맨 위 작품의 첫 곡입니다.
@@ -174,7 +175,7 @@ function homeList() { const all = FILES.flatMap(f => songsOf(f.id).map(s => ({ s
   return l.length ? l : all.slice(0, 1); }
 function homeSong() { return homeList()[0]; }
 function bgmGo() {
-  if (!bgm) return; if (!touched) return bgmTry(); const list = want === "home" ? [] : songsOf(want);
+  if (!bgm || PV) return; if (!touched) return bgmTry(); const list = want === "home" ? [] : songsOf(want);
   if (!list.length) { if (!song) { const h = homeSong(); if (h) play(h.s, h.f.name, true); } else if (au.paused) au.play().catch(() => {}); return; }
   if (song && list.includes(song)) { if (au.paused) au.play().catch(() => {}); return; }
   play(list[0], fileOf(want).name);
@@ -197,7 +198,7 @@ function click() {
 }
 // 처음 들어왔을 때 바로 틀어 봅니다. 브라우저가 허락하면(전에 이 사이트에서 소리를 들은 적이 있는 경우 등) 그대로 흐르고, 막히면 첫 클릭을 기다립니다.
 function bgmTry() {
-  if (song) return; const h = want !== "home" && songsOf(want).length ? { f: fileOf(want), s: songsOf(want)[0] } : homeSong(); if (!h) return;
+  if (song || PV) return; const h = want !== "home" && songsOf(want).length ? { f: fileOf(want), s: songsOf(want)[0] } : homeSong(); if (!h) return;
   const { f, s } = h; au.src = s.src; const hm = want === "home" || !songsOf(want).length;
   au.play().then(() => { touched = true; fromHome = hm; song = s; live = s.live || {}; $("#bar-title").textContent = s.title; $("#bar-from").textContent = f.name; paint(); sndUI(); }).catch(() => { if (!song) au.removeAttribute("src"); });
 }
