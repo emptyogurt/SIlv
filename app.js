@@ -95,7 +95,7 @@ function dial() {
   function paintDial() {
     wh.setAttribute("transform", `rotate(${-90 - pos * STEP})`);
     gs.forEach((g, i) => { const d = Math.abs(i - pos) * STEP; g.style.display = d > 118 ? "none" : ""; g.classList.toggle("far", d > 70); });
-    const c = Math.round(cl(pos)), still = Math.abs(pos - Math.round(pos)) < .004 && !box.classList.contains("drag"); still ? settle(it[c].name) : spin(it[c].name); if (c === cur) return; if (cur >= 0) click(); cur = c; const x = it[c];
+    const c = Math.round(cl(pos)), still = Number.isInteger(tgt) && Math.abs(tgt - pos) < .3 && !box.classList.contains("drag"); still ? settle(it[c].name) : spin(it[c].name); if (c === cur) return; if (cur >= 0) click(); cur = c; const x = it[c];
     gs.forEach((g, i) => { g.classList.toggle("sel", i === c); g.querySelector(".no").setAttribute("font-size", i === c ? big : sm); g.querySelector(".no").style.fontSize = (i === c ? big : sm) + "px"; g.querySelector(".dt").setAttribute("r", (small ? 4 : 5) * (i === c ? 2 : 1)); });
     svg.querySelectorAll("[data-m]").forEach(m => m.style.opacity = +m.dataset.m === c ? 1 : 0);
     svg.querySelector(".plate").setAttribute("href", "#" + x.id);
@@ -106,11 +106,11 @@ function dial() {
   const gl = (ch, ok) => `<i class="${ok ? "ok" : /[가-힣]/.test(ch) ? "kr" : ""}"${ok ? "" : ` style="transform:${Math.random() < .3 ? "scaleX(-1) " : ""}rotate(${(Math.random() * 12 - 6).toFixed(1)}deg) translateY(${(Math.random() * 6 - 3).toFixed(1)}px)"`}>${esc(ch)}</i>`;
   let sT = 0, sOK = "", sLen = 0;
   const cnt = nm => Math.min(10, Math.max(6, [...nm].length + 3));
-  function spin(nm) { sOK = ""; sLen = cnt(nm); if (calm) { scr.innerHTML = [...nm].map(c => gl(c, 1)).join(""); return; } if (sT) return; const f = () => { scr.innerHTML = Array.from({ length: sLen }, () => gl(rg())).join(""); }; f(); sT = setInterval(f, 60); }
+  function spin(nm) { sOK = ""; sLen = cnt(nm); if (calm) { scr.innerHTML = [...nm].map(c => gl(c, 1)).join(""); return; } if (sT) return; const f = () => { scr.innerHTML = Array.from({ length: sLen }, () => gl(rg())).join(""); }; f(); sT = setInterval(f, 45); }
   function settle(nm) { if (sOK === nm) return; sOK = nm; clearInterval(sT); sT = 0; const ch = [...nm]; if (calm) { scr.innerHTML = ch.map(c => gl(c, 1)).join(""); return; }
-    const from = sLen || cnt(nm), t0 = performance.now(), dur = 260 + ch.length * 110;
+    const from = sLen || cnt(nm), t0 = performance.now(), dur = 90 + ch.length * 45;
     const f = () => { if (sOK !== nm) return; const p = Math.min(1, (performance.now() - t0) / dur), lock = Math.floor(p * ch.length + (p === 1)), len = Math.round(from + (ch.length - from) * Math.min(1, p * 1.4));
-      scr.innerHTML = Array.from({ length: Math.max(len, ch.length) }, (_, k) => k < lock ? gl(ch[k], 1) : gl(rg())).join(""); if (p < 1) setTimeout(f, 55); else sLen = ch.length; };
+      scr.innerHTML = Array.from({ length: Math.max(len, ch.length) }, (_, k) => k < lock ? gl(ch[k], 1) : gl(rg())).join(""); if (p < 1) setTimeout(f, 30); else sLen = ch.length; };
     f(); }
   function tick() { const d = tgt - pos; if (calm || Math.abs(d) < .002) { pos = tgt; raf = 0; paintDial(); return; } pos += d * .16; paintDial(); raf = requestAnimationFrame(tick); }
   const go = v => { tgt = v; if (!raf) raf = requestAnimationFrame(tick); };
