@@ -3,41 +3,38 @@ const SITE = {
   "files": [
     "dalgeurak",
     "sa-heon",
-    "do-hyeok"
+    "do-hyeok",
+    "hae-rok"
   ],
   "groups": [
     "출시작",
     "작업 중",
     "견본"
   ],
-  "stamps": [],
+  "stamps": [
+    {
+      "title": "SILV",
+      "date": "2026.12.25",
+      "why": "",
+      "img": "img/r9ldbd2.webp"
+    }
+  ],
   "emptySlots": 0,
   "log": [
     {
-      "date": "2026.12.19",
-      "text": "금사헌 공개",
-      "file": "sa-heon"
+      "date": "2026.12.25",
+      "text": "",
+      "img": "img/z8v5k2u.webp"
+    }
+  ],
+  "bgm": [
+    {
+      "src": "audio/llxutrc.m4a",
+      "title": "SIlv_너를 두고 너만 와"
     },
     {
-      "date": "2026.12.22",
-      "text": "보관함 시안 제작. 첫 파일로 달그락을 꽂았습니다.",
-      "file": "dalgeurak"
-    },
-    {
-      "date": "2026.12.22",
-      "text": "달그락 노래 네 곡 완성.",
-      "file": "dalgeurak"
-    },
-    {
-      "date": "2026.12.20",
-      "text": "달그락 가게 그림 교체. 지붕과 차양이 새로 바뀌었습니다.",
-      "img": "",
-      "file": "dalgeurak"
-    },
-    {
-      "date": "2026.12.19",
-      "text": "가게 이름이 달그락으로 정해졌습니다.",
-      "file": "dalgeurak"
+      "src": "audio/zo94uqb.m4a",
+      "title": "SIlv_月の裏側"
     }
   ]
 };

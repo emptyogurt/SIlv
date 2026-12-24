@@ -3,13 +3,12 @@ addFile({
   "id": "dalgeurak",
   "no": "001",
   "name": "달그락",
-  "group": "작업 중",
+  "group": "출시작",
   "blocks": [
     {
       "type": "cover",
       "tab": "표지",
       "title": "달그락",
-      "stamp": "작업 중",
       "adult": true,
       "img": "img/z4y9wz4.webp",
       "alt": "비 갠 밤 골목에 불을 켠 타코야키 노점",

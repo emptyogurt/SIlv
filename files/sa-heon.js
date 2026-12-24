@@ -12,8 +12,7 @@ addFile({
       "tagline": "자기야, 나 이제 진짜 사람 안 죽인다니까?",
       "body": "자기야, 내일도 이 자리에 있어 줘.\n숨길 게 많을수록 네 어깨가 좋아.",
       "img": "img/l2pd3yg.webp",
-      "adult": true,
-      "stamp": "공개 완료"
+      "adult": true
     },
     {
       "type": "form",
@@ -62,7 +61,7 @@ addFile({
           "title": "달이 부엌에 떴어",
           "from": "",
           "time": "2:25",
-          "src": "audio/03e9u2m.mp3"
+          "src": "audio/03e9u2m.m4a"
         }
       ]
     },
